@@ -1,0 +1,1688 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Bingo</title>
+
+<style>
+:root {
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --ink: #172033;
+  --muted: #687386;
+  --line: #dce2eb;
+  --accent: #3157d5;
+  --green: #16834a;
+  --red: #b93838;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.45 system-ui, sans-serif;
+}
+
+body.modal-open { overflow: hidden; }
+
+header {
+  background: #18264b;
+  color: white;
+  padding: 24px 18px;
+}
+
+header .wrap, main {
+  max-width: 1100px;
+  margin: auto;
+}
+
+h1 { margin: 0 0 5px; font-size: 30px; }
+header p { margin: 0; color: #d7def2; }
+
+main {
+  padding: 18px;
+  display: grid;
+  gap: 16px;
+}
+
+.panel, .bingo-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 3px 12px #1720330a;
+}
+
+h2 { font-size: 19px; margin: 0 0 12px; }
+
+.row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 130px;
+}
+
+label {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+input, textarea, button, select { font: inherit; }
+
+input, textarea, select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px;
+  background: white;
+  color: var(--ink);
+}
+
+textarea { min-height: 100px; resize: vertical; }
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 15px;
+  background: var(--accent);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #e9edf7;
+  color: #263653;
+}
+
+button.danger {
+  background: #fff0f0;
+  color: var(--red);
+}
+
+button:disabled { opacity: .45; }
+
+.callbox {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.last {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--muted);
+}
+
+.ball {
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: #18264b;
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 850;
+  flex: none;
+}
+
+.stats {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.stat {
+  background: #f0f3fa;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.stat strong { font-size: 17px; }
+
+.cards-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.cards-head h2 { margin: 0; }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+
+.card-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.card-title h3 { margin: 0; font-size: 17px; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.letter {
+  background: #18264b;
+  color: white;
+  border-radius: 8px;
+  text-align: center;
+  padding: 7px 2px;
+  font-weight: 850;
+}
+
+.cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f8f9fc;
+  color: var(--ink);
+  font-weight: 750;
+  font-size: clamp(13px, 2.5vw, 20px);
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.cell.marked {
+  background: #d9f5e5;
+  border-color: #70c394;
+  color: #12683a;
+}
+
+.cell.free {
+  background: #fff3d5;
+  color: #875b00;
+  cursor: default;
+}
+
+.cell.empty-cell {
+  background: #f0f2f6;
+  border: 1px dashed #dce2eb;
+  cursor: default;
+}
+
+.bingo {
+  border-color: #67bd8c;
+  background: #f4fff8;
+}
+
+.bingo-label {
+  color: var(--green);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.small {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.history {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.chip {
+  background: #edf1fa;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-weight: 750;
+  font-size: 13px;
+}
+
+.chip b {
+  color: var(--accent);
+  margin-right: 3px;
+}
+
+.empty {
+  color: var(--muted);
+  text-align: center;
+  padding: 22px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+details { margin-top: 10px; }
+
+summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.edit-area {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+/* BOTÃO DE ADICIONAR CARTELA */
+.add-card-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  white-space: nowrap;
+}
+
+.add-card-btn .plus {
+  font-size: 21px;
+  line-height: 1;
+}
+
+/* MODAL */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 21, 42, .65);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+}
+
+.modal-overlay.open {
+  display: flex;
+}
+
+.modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: white;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 15px 50px #0003;
+  animation: modalIn .18s ease-out;
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.modal-header h2 { margin: 0; }
+
+.close-modal {
+  background: #f0f2f6;
+  color: #263653;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 22px;
+  flex: none;
+}
+
+.modal-fields {
+  display: grid;
+  gap: 13px;
+}
+
+.free-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.free-label input {
+  width: auto;
+  margin: 0;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.photo-box {
+  border: 1px dashed #b9c4dc;
+  background: #f7f9fe;
+  border-radius: 14px;
+  padding: 13px;
+}
+
+.photo-title {
+  font-weight: 750;
+  margin-bottom: 9px;
+}
+
+.photo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.photo-actions button { padding: 11px 8px; }
+
+.ocr-status { margin-top: 10px; }
+
+.ocr-msg { font-size: 14px; font-weight: 650; }
+.ocr-msg.ok { color: var(--green); }
+.ocr-msg.err { color: var(--red); }
+
+.progress {
+  height: 7px;
+  background: #e3e8f3;
+  border-radius: 9px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width .2s;
+}
+
+.hint {
+  background: #fff7e3;
+  border: 1px solid #f1d58c;
+  color: #6f4c00;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 14px;
+}
+
+.counts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.count {
+  font-size: 13px;
+  font-weight: 750;
+  border-radius: 20px;
+  padding: 3px 9px;
+  background: #fff0f0;
+  color: var(--red);
+}
+
+.count.ok {
+  background: #e3f6eb;
+  color: var(--green);
+}
+
+.preview-grid .cell {
+  cursor: default;
+  font-size: 15px;
+}
+
+#addError {
+  color: var(--red);
+  margin-top: 10px;
+}
+
+@media(max-width:520px) {
+  main { padding: 12px; }
+  .panel, .bingo-card { padding: 13px; }
+  .callbox { grid-template-columns: 1fr; }
+  .callbox button { width: 100%; }
+  .cards-head { align-items: stretch; }
+  .cards-head > div { width: 100%; }
+  .cards-head button { flex: 1; }
+  .add-card-btn { width: 100%; }
+  .modal { padding: 17px; }
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions button { width: 100%; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>🎱 Controle de Bingo</h1>
+    <p>Cadastre suas cartelas, registre os números sorteados e acompanhe tudo em uma tela.</p>
+  </div>
+</header>
+
+<main>
+
+<section class="panel">
+  <h2>Registrar número sorteado</h2>
+
+  <div class="callbox">
+    <div class="field">
+      <label for="called">Número sorteado (1 a 75)</label>
+      <input id="called" type="number" min="1" max="75"
+        placeholder="Digite o número e pressione Enter">
+    </div>
+    <button id="callBtn">Marcar número</button>
+  </div>
+
+  <div class="last">
+    <div class="ball" id="lastBall">—</div>
+    <div>
+      <strong id="lastText">Nenhum número registrado</strong>
+      <div class="small" id="lastSub">
+        A letra correspondente será identificada automaticamente.
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">Sorteados: <strong id="calledCount">0</strong></div>
+    <div class="stat">Cartelas: <strong id="cardCount">0</strong></div>
+    <div class="stat">Vencedoras: <strong id="winnerCount">0</strong></div>
+  </div>
+
+  <div class="history" id="history"></div>
+
+  <div class="row" style="margin-top:12px">
+    <button class="secondary" id="undoBtn" disabled>
+      Desfazer último
+    </button>
+    <button class="danger" id="resetBtn">
+      Limpar sorteio
+    </button>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Modalidade de vitória</h2>
+
+  <div class="field">
+    <label for="winMode">Selecione a regra do bingo</label>
+    <select id="winMode">
+      <option value="full">Cartela cheia — todos os números marcados</option>
+      <option value="quina">Quina — 5 marcações consecutivas</option>
+    </select>
+  </div>
+
+  <p class="small">
+    Na quina, vale uma sequência de cinco casas na horizontal,
+    vertical ou diagonal. O coringa central conta como casa livre.
+  </p>
+</section>
+
+<!-- MODAL DE CADASTRO -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal" role="dialog" aria-modal="true"
+       aria-labelledby="modalTitle">
+
+    <div class="modal-header">
+      <h2 id="modalTitle">Adicionar cartela</h2>
+      <button type="button" class="close-modal" id="closeModal"
+              aria-label="Fechar">×</button>
+    </div>
+
+    <div class="modal-fields">
+      <div class="photo-box">
+        <div class="photo-title">Ler cartela por foto</div>
+        <div class="photo-actions">
+          <button type="button" class="secondary" id="cameraBtn">📷 Tirar foto</button>
+          <button type="button" class="secondary" id="galleryBtn">🖼️ Galeria</button>
+        </div>
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+        <input id="galleryInput" type="file" accept="image/*" hidden>
+
+        <div class="ocr-status" id="ocrStatus" hidden>
+          <div class="ocr-msg" id="ocrMsg"></div>
+          <div class="progress"><div class="progress-bar" id="ocrBar"></div></div>
+        </div>
+
+        <p class="small" style="margin:8px 0 0">
+          Enquadre só a cartela, com boa luz e sem reflexo.
+          A foto é usada apenas para a leitura e descartada em seguida — nada é guardado.
+        </p>
+      </div>
+
+      <div class="field">
+        <label for="cardName">Nome / identificação</label>
+        <input id="cardName" placeholder="Ex.: Cartela 1">
+      </div>
+
+      <div class="field">
+        <label for="numbers">
+          Revise e corrija os números (separe por espaço, vírgula ou ponto e vírgula)
+        </label>
+        <textarea id="numbers"
+          placeholder="Ex.: 3, 8, 14, 22, 31, 45, 52, 67..."></textarea>
+      </div>
+
+      <div class="hint" id="freeHint" hidden></div>
+
+      <label class="free-label">
+        <input id="freeCenter" type="checkbox">
+        Incluir coringa no centro (casa livre)
+      </label>
+
+      <div>
+        <div class="counts" id="previewCounts"></div>
+        <div class="grid preview-grid" id="previewGrid"></div>
+      </div>
+
+      <p class="small" style="margin:0">
+        Cartela padrão: 25 números, sendo 5 para cada letra.
+        Com coringa central, informe 24 números: 5 em B, I, G e O,
+        e 4 em N. Os números serão organizados automaticamente.
+      </p>
+    </div>
+
+    <div id="addError" class="small" aria-live="polite"></div>
+
+    <div class="modal-actions">
+      <button type="button" class="secondary" id="cancelAdd">
+        Cancelar
+      </button>
+      <button type="button" id="addBtn">
+        Salvar cartela
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<section>
+  <div class="cards-head">
+    <h2>Minhas cartelas</h2>
+
+    <div class="row">
+      <button class="add-card-btn" id="openModal">
+        <span class="plus">+</span>
+        Adicionar cartela
+      </button>
+    </div>
+  </div>
+
+  <p class="small" style="margin:0 0 10px">
+    As cartelas e os números sorteados são salvos automaticamente
+    neste navegador.
+  </p>
+
+  <div class="small" style="margin:0 0 12px">
+    Toque em um número da cartela para marcar ou desmarcar manualmente.
+    Os números sorteados são marcados automaticamente.
+  </div>
+
+  <div id="cards" class="cards">
+    <div class="empty">Nenhuma cartela cadastrada ainda.</div>
+  </div>
+</section>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let cards = [];
+let called = [];
+let winMode = 'full';
+
+const save = () => {
+  try {
+    localStorage.setItem(
+      'bingo-state-v1',
+      JSON.stringify({ cards, called, winMode })
+    );
+  } catch (e) {
+    console.warn('Não foi possível salvar no navegador.', e);
+  }
+};
+
+// Abre e fecha o pop-up.
+function openAddModal() {
+  $('addError').textContent = '';
+  $('ocrStatus').hidden = true;
+  updatePreview();
+  $('addModal').classList.add('open');
+  document.body.classList.add('modal-open');
+
+  setTimeout(() => $('cardName').focus(), 100);
+}
+
+function closeAddModal() {
+  $('addModal').classList.remove('open');
+  document.body.classList.remove('modal-open');
+}
+
+// Eventos do modal.
+$('openModal').addEventListener('click', openAddModal);
+$('closeModal').addEventListener('click', closeAddModal);
+$('cancelAdd').addEventListener('click', closeAddModal);
+
+// Fecha ao tocar fora da janela.
+$('addModal').addEventListener('click', e => {
+  if (e.target === $('addModal')) {
+    closeAddModal();
+  }
+});
+
+// Fecha com a tecla ESC.
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('addModal').classList.contains('open')) {
+    closeAddModal();
+  }
+});
+
+// Identifica a letra de acordo com o número.
+function getLetter(n) {
+  if (n <= 15) return 'B';
+  if (n <= 30) return 'I';
+  if (n <= 45) return 'N';
+  if (n <= 60) return 'G';
+  return 'O';
+}
+
+// Separa os números nas cinco colunas.
+function organizeCard(c) {
+  const columns = {
+    B: c.numbers.filter(n => n >= 1 && n <= 15).sort((a,b) => a-b),
+    I: c.numbers.filter(n => n >= 16 && n <= 30).sort((a,b) => a-b),
+    N: c.numbers.filter(n => n >= 31 && n <= 45).sort((a,b) => a-b),
+    G: c.numbers.filter(n => n >= 46 && n <= 60).sort((a,b) => a-b),
+    O: c.numbers.filter(n => n >= 61 && n <= 75).sort((a,b) => a-b)
+  };
+
+  if (c.freeCenter && columns.N.length === 4) {
+    columns.N.splice(2, 0, 'FREE');
+  }
+
+  return columns;
+}
+
+// Monta as 25 casas em linhas e colunas.
+function getGrid(c) {
+  const columns = organizeCard(c);
+  const letters = ['B', 'I', 'N', 'G', 'O'];
+  const grid = [];
+
+  for (let row = 0; row < 5; row++) {
+    for (const letter of letters) {
+      grid.push(columns[letter][row] ?? null);
+    }
+  }
+
+  return grid;
+}
+
+// Verifica se existe uma sequência de cinco casas marcadas.
+function hasQuina(c) {
+  const grid = getGrid(c);
+
+  const directions = [
+    [0, 1],
+    [1, 0],
+    [1, 1],
+    [1, -1]
+  ];
+
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      for (const [dr, dc] of directions) {
+        let complete = true;
+
+        for (let step = 0; step < 5; step++) {
+          const r = row + dr * step;
+          const colIndex = col + dc * step;
+
+          if (r < 0 || r >= 5 || colIndex < 0 || colIndex >= 5) {
+            complete = false;
+            break;
+          }
+
+          const number = grid[r * 5 + colIndex];
+
+          const marked = number === 'FREE' ||
+            (number !== null && c.marked.includes(number));
+
+          if (!marked) {
+            complete = false;
+            break;
+          }
+        }
+
+        if (complete) return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+function isWinner(c) {
+  if (winMode === 'quina') {
+    return hasQuina(c);
+  }
+
+  return c.numbers.every(n => c.marked.includes(n));
+}
+
+// Lê os números digitados.
+function parseNumbers(s) {
+  return [...new Set((s.match(/\d+/g) || []).map(Number))];
+}
+
+// Valida a quantidade de números de cada letra.
+function validateCard(numbers, freeCenter) {
+  const counts = {
+    B: numbers.filter(n => n >= 1 && n <= 15).length,
+    I: numbers.filter(n => n >= 16 && n <= 30).length,
+    N: numbers.filter(n => n >= 31 && n <= 45).length,
+    G: numbers.filter(n => n >= 46 && n <= 60).length,
+    O: numbers.filter(n => n >= 61 && n <= 75).length
+  };
+
+  const expectedN = freeCenter ? 4 : 5;
+
+  return counts.B === 5 &&
+    counts.I === 5 &&
+    counts.N === expectedN &&
+    counts.G === 5 &&
+    counts.O === 5;
+}
+
+function render() {
+  $('winMode').value = winMode;
+
+  $('calledCount').textContent = called.length;
+  $('cardCount').textContent = cards.length;
+  $('winnerCount').textContent = cards.filter(isWinner).length;
+
+  $('undoBtn').disabled = !called.length;
+
+  // Histórico com letras automáticas.
+  const history = $('history');
+  history.innerHTML = '';
+
+  called.forEach(n => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+
+    const letter = document.createElement('b');
+    letter.textContent = getLetter(n);
+
+    chip.append(letter, document.createTextNode('-' + n));
+    history.append(chip);
+  });
+
+  // Último número sorteado.
+  const last = called.length ? called[called.length - 1] : null;
+
+  $('lastBall').textContent = last !== null
+    ? `${getLetter(last)}-${last}`
+    : '—';
+
+  $('lastText').textContent = last !== null
+    ? `Último número: ${getLetter(last)} ${last}`
+    : 'Nenhum número registrado';
+
+  $('lastSub').textContent = last !== null
+    ? `Total de ${called.length} número(s) sorteado(s).`
+    : 'A letra correspondente será identificada automaticamente.';
+
+  const root = $('cards');
+  root.innerHTML = '';
+
+  if (!cards.length) {
+    root.innerHTML =
+      '<div class="empty">Nenhuma cartela cadastrada ainda.</div>';
+    return;
+  }
+
+  cards.forEach((c, idx) => {
+    const won = isWinner(c);
+
+    const el = document.createElement('article');
+    el.className = 'bingo-card' + (won ? ' bingo' : '');
+
+    const title = document.createElement('div');
+    title.className = 'card-title';
+
+    const h = document.createElement('h3');
+    h.textContent = c.name;
+
+    const status = document.createElement('span');
+    status.className = 'bingo-label';
+    status.textContent = won
+      ? (winMode === 'quina' ? 'QUINA!' : 'BINGO!')
+      : '';
+
+    title.append(h, status);
+    el.append(title);
+
+    // Cabeçalho BINGO.
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+
+    ['B', 'I', 'N', 'G', 'O'].forEach(letter => {
+      const header = document.createElement('div');
+      header.className = 'letter';
+      header.textContent = letter;
+      grid.append(header);
+    });
+
+    // Números organizados nas respectivas colunas.
+    const displayNumbers = getGrid(c);
+
+    displayNumbers.forEach(n => {
+      const b = document.createElement('button');
+      b.type = 'button';
+
+      if (n === 'FREE') {
+        b.className = 'cell free';
+        b.textContent = '★';
+        b.title = 'Coringa — casa livre';
+        b.disabled = true;
+      } else if (n === null) {
+        b.className = 'cell empty-cell';
+        b.textContent = '';
+        b.disabled = true;
+      } else {
+        b.className = 'cell' +
+          (c.marked.includes(n) ? ' marked' : '');
+
+        b.textContent = n;
+        b.title = `${getLetter(n)}-${n} — toque para marcar/desmarcar`;
+
+        b.addEventListener('click', () => {
+          c.marked = c.marked.includes(n)
+            ? c.marked.filter(x => x !== n)
+            : [...c.marked, n];
+
+          save();
+          render();
+        });
+      }
+
+      grid.append(b);
+    });
+
+    el.append(grid);
+
+    const foot = document.createElement('div');
+    foot.className = 'small';
+    foot.style.marginTop = '9px';
+    foot.textContent =
+      `${c.marked.length} de ${c.numbers.length} números marcados`;
+
+    el.append(foot);
+
+    // Edição da cartela.
+    const edit = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Editar / remover cartela';
+    edit.append(sum);
+
+    const area = document.createElement('div');
+    area.className = 'edit-area';
+
+    const name = document.createElement('input');
+    name.value = c.name;
+    name.setAttribute('aria-label', 'Nome da cartela');
+
+    const nums = document.createElement('textarea');
+    nums.value = c.numbers.join(', ');
+    nums.setAttribute('aria-label', 'Números da cartela');
+
+    const freeLabel = document.createElement('label');
+    freeLabel.style.cssText =
+      'display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px';
+
+    const free = document.createElement('input');
+    free.type = 'checkbox';
+    free.checked = !!c.freeCenter;
+    free.style.width = 'auto';
+
+    freeLabel.append(
+      free,
+      document.createTextNode('Coringa no centro')
+    );
+
+    const actions = document.createElement('div');
+    actions.className = 'row';
+
+    const update = document.createElement('button');
+    update.textContent = 'Salvar alterações';
+
+    update.addEventListener('click', () => {
+      const ns = parseNumbers(nums.value);
+
+      if (ns.length !== (free.checked ? 24 : 25)) {
+        alert(free.checked
+          ? 'Informe exatamente 24 números com coringa.'
+          : 'Informe exatamente 25 números sem coringa.');
+        return;
+      }
+
+      if (ns.some(n => n < 1 || n > 75)) {
+        alert('Use somente números entre 1 e 75.');
+        return;
+      }
+
+      if (!validateCard(ns, free.checked)) {
+        alert('Confira as quantidades por letra: B, I, G e O precisam de 5 números. N precisa de 5, ou 4 com coringa.');
+        return;
+      }
+
+      c.name = name.value.trim() || `Cartela ${idx + 1}`;
+      c.numbers = ns;
+      c.marked = c.marked.filter(n => ns.includes(n));
+      c.freeCenter = free.checked;
+
+      save();
+      render();
+    });
+
+    const remove = document.createElement('button');
+    remove.textContent = 'Remover';
+    remove.className = 'danger';
+
+    remove.addEventListener('click', () => {
+      if (confirm(`Remover ${c.name}?`)) {
+        cards.splice(idx, 1);
+        save();
+        render();
+      }
+    });
+
+    actions.append(update, remove);
+    area.append(name, nums, freeLabel, actions);
+    edit.append(area);
+    el.append(edit);
+
+    root.append(el);
+  });
+}
+
+// Registra um número sorteado.
+function callNumber() {
+  const n = Number($('called').value);
+
+  if (!Number.isInteger(n) || n < 1 || n > 75) {
+    $('lastSub').textContent =
+      'Digite um número inteiro entre 1 e 75.';
+    return;
+  }
+
+  if (called.includes(n)) {
+    $('lastSub').textContent =
+      `O número ${getLetter(n)}-${n} já foi sorteado.`;
+    $('called').value = '';
+    return;
+  }
+
+  called.push(n);
+
+  cards.forEach(c => {
+    if (c.numbers.includes(n) && !c.marked.includes(n)) {
+      c.marked.push(n);
+    }
+  });
+
+  $('called').value = '';
+
+  save();
+  render();
+  $('called').focus();
+}
+
+$('callBtn').addEventListener('click', callNumber);
+
+$('called').addEventListener('keydown', e => {
+  if (e.key === 'Enter') callNumber();
+});
+
+// Alteração da modalidade de vitória.
+$('winMode').addEventListener('change', e => {
+  winMode = e.target.value;
+  save();
+  render();
+});
+
+// ---------- PRÉ-VISUALIZAÇÃO E SUGESTÃO DE CORINGA ----------
+
+function countByLetter(nums) {
+  const counts = { B: 0, I: 0, N: 0, G: 0, O: 0 };
+  nums.forEach(n => {
+    if (n >= 1 && n <= 75) counts[getLetter(n)]++;
+  });
+  return counts;
+}
+
+// Sugere se a cartela tem coringa: true, false ou null (indefinido).
+function suggestFree(nums) {
+  const c = countByLetter(nums);
+  const others = c.B === 5 && c.I === 5 && c.G === 5 && c.O === 5;
+  if (c.N === 4 && (others || nums.length <= 24)) return true;
+  if (c.N >= 5) return false;
+  return null;
+}
+
+function updatePreview() {
+  const nums = parseNumbers($('numbers').value).filter(n => n >= 1 && n <= 75);
+  const free = $('freeCenter').checked;
+  const counts = countByLetter(nums);
+
+  const countsEl = $('previewCounts');
+  countsEl.innerHTML = '';
+  ['B', 'I', 'N', 'G', 'O'].forEach(l => {
+    const expected = l === 'N' && free ? 4 : 5;
+    const chip = document.createElement('span');
+    chip.className = 'count' + (counts[l] === expected ? ' ok' : '');
+    chip.textContent = `${l}: ${counts[l]}/${expected}`;
+    countsEl.append(chip);
+  });
+
+  const gridEl = $('previewGrid');
+  gridEl.innerHTML = '';
+  ['B', 'I', 'N', 'G', 'O'].forEach(l => {
+    const h = document.createElement('div');
+    h.className = 'letter';
+    h.textContent = l;
+    gridEl.append(h);
+  });
+
+  getGrid({ numbers: nums, freeCenter: free }).forEach(n => {
+    const d = document.createElement('div');
+    if (n === 'FREE') {
+      d.className = 'cell free';
+      d.textContent = '★';
+    } else if (n === null) {
+      d.className = 'cell empty-cell';
+    } else {
+      d.className = 'cell';
+      d.textContent = n;
+    }
+    gridEl.append(d);
+  });
+
+  // Dica de coringa conforme os números digitados.
+  const hint = $('freeHint');
+  const s = suggestFree(nums);
+  if (s === true && !free) {
+    hint.hidden = false;
+    hint.textContent = 'A coluna N tem 4 números: parece uma cartela com coringa. Marque a opção abaixo.';
+  } else if (s === false && free) {
+    hint.hidden = false;
+    hint.textContent = 'A coluna N tem 5 números: parece uma cartela sem coringa. Desmarque a opção abaixo.';
+  } else {
+    hint.hidden = true;
+  }
+}
+
+$('numbers').addEventListener('input', updatePreview);
+$('freeCenter').addEventListener('change', updatePreview);
+
+// ---------- LEITURA POR FOTO (OCR) ----------
+
+const TESSERACT_URL =
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+let tesseractLoading = null;
+let ocrBusy = false;
+
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!tesseractLoading) {
+    tesseractLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = TESSERACT_URL;
+      s.onload = resolve;
+      s.onerror = () => {
+        tesseractLoading = null;
+        reject(new Error('Falha ao carregar o leitor de texto.'));
+      };
+      document.head.append(s);
+    });
+  }
+  return tesseractLoading;
+}
+
+function setOcrStatus(msg, type = '', progress = null) {
+  $('ocrStatus').hidden = false;
+  const m = $('ocrMsg');
+  m.textContent = msg;
+  m.className = 'ocr-msg' + (type ? ' ' + type : '');
+  const bar = $('ocrBar');
+  bar.parentElement.hidden = progress === null;
+  if (progress !== null) bar.style.width = Math.round(progress * 100) + '%';
+}
+
+function setOcrBusy(busy) {
+  ocrBusy = busy;
+  $('cameraBtn').disabled = busy;
+  $('galleryBtn').disabled = busy;
+  $('addBtn').disabled = busy;
+}
+
+// ---------- Processamento de imagem ----------
+// A foto existe só na memória durante a leitura e é descartada no final.
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Não foi possível abrir a imagem.'));
+    };
+    img.src = url;
+  });
+}
+
+function otsu(hist, total) {
+  let sum = 0;
+  for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sumB = 0, wB = 0, best = 0, t = 127;
+  for (let i = 0; i < 256; i++) {
+    wB += hist[i];
+    if (!wB) continue;
+    const wF = total - wB;
+    if (!wF) break;
+    sumB += i * hist[i];
+    const mB = sumB / wB, mF = (sum - sumB) / wF;
+    const v = wB * wF * (mB - mF) ** 2;
+    if (v > best) { best = v; t = i; }
+  }
+  return t;
+}
+
+// Agrupa valores próximos (centros das casas) em linhas ou colunas.
+function groupPositions(values, gap) {
+  const order = values.map((v, i) => i).sort((a, b) => values[a] - values[b]);
+  const groups = [[order[0]]];
+  for (let k = 1; k < order.length; k++) {
+    if (values[order[k]] - values[order[k - 1]] < gap) {
+      groups[groups.length - 1].push(order[k]);
+    } else {
+      groups.push([order[k]]);
+    }
+  }
+  return groups;
+}
+
+// Localiza as casas brancas da cartela e devolve a grade 5x5.
+function detectGrid(img) {
+  const maxSide = 1400;
+  const s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth * s);
+  const h = Math.round(img.naturalHeight * s);
+
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  const px = ctx.getImageData(0, 0, w, h).data;
+  cv.width = cv.height = 0;
+
+  const n = w * h;
+  const mn = new Uint8Array(n), sat = new Uint8Array(n);
+  const hist = new Array(256).fill(0);
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const r = px[p], g = px[p + 1], b = px[p + 2];
+    const lo = Math.min(r, g, b), hi = Math.max(r, g, b);
+    mn[i] = lo; sat[i] = hi - lo;
+    hist[lo]++;
+  }
+  const t = Math.max(otsu(hist, n), 110);
+
+  // Casa branca = clara e pouco colorida.
+  const mask = new Uint8Array(n);
+  for (let i = 0; i < n; i++) mask[i] = mn[i] > t && sat[i] < 70 ? 1 : 0;
+
+  // Componentes conectados.
+  const label = new Int32Array(n);
+  const stack = new Int32Array(n);
+  const comps = [];
+  let cur = 0;
+  for (let start = 0; start < n; start++) {
+    if (!mask[start] || label[start]) continue;
+    cur++;
+    let sp = 0, count = 0;
+    let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    stack[sp++] = start; label[start] = cur;
+    while (sp) {
+      const i = stack[--sp];
+      const x = i % w, y = (i / w) | 0;
+      count++;
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x > 0 && mask[i - 1] && !label[i - 1]) { label[i - 1] = cur; stack[sp++] = i - 1; }
+      if (x < w - 1 && mask[i + 1] && !label[i + 1]) { label[i + 1] = cur; stack[sp++] = i + 1; }
+      if (y > 0 && mask[i - w] && !label[i - w]) { label[i - w] = cur; stack[sp++] = i - w; }
+      if (y < h - 1 && mask[i + w] && !label[i + w]) { label[i + w] = cur; stack[sp++] = i + w; }
+    }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (count > 150 && bw > Math.min(w, h) / 40) {
+      const ratio = bw / bh;
+      if (ratio > 0.6 && ratio < 1.6 && count / (bw * bh) > 0.5) {
+        comps.push({ x: x0, y: y0, w: bw, h: bh });
+      }
+    }
+  }
+  if (comps.length < 12) return null;
+
+  // Fica com o maior grupo de casas de tamanho parecido.
+  let best = [];
+  comps.forEach(ref => {
+    const similar = comps.filter(c =>
+      Math.abs(c.w - ref.w) < ref.w * 0.3 &&
+      Math.abs(c.h - ref.h) < ref.h * 0.3);
+    if (similar.length > best.length) best = similar;
+  });
+  if (best.length < 12 || best.length > 30) return null;
+
+  const mw = best.reduce((a, c) => a + c.w, 0) / best.length;
+  const mh = best.reduce((a, c) => a + c.h, 0) / best.length;
+  const cx = best.map(c => c.x + c.w / 2);
+  const cy = best.map(c => c.y + c.h / 2);
+  const cols = groupPositions(cx, mw * 0.5);
+  const rows = groupPositions(cy, mh * 0.5);
+  if (cols.length !== 5 || rows.length !== 5) return null;
+
+  const grid = Array.from({ length: 5 }, () => Array(5).fill(null));
+  cols.forEach((g, c) => g.forEach(i => { best[i].col = c; }));
+  rows.forEach((g, r) => g.forEach(i => { best[i].row = r; }));
+  best.forEach(c => {
+    // Converte para coordenadas da foto original.
+    grid[c.row][c.col] = { x: c.x / s, y: c.y / s, w: c.w / s, h: c.h / s };
+  });
+  return grid;
+}
+
+// Recorta uma casa, binariza e enquadra o número com folga.
+function cropCell(img, box) {
+  const m = 0.08;
+  const sx = box.x + box.w * m, sy = box.y + box.h * m;
+  const sw = box.w * (1 - 2 * m), sh = box.h * (1 - 2 * m);
+  const scale = Math.min(3, 160 / sh);
+  const w = Math.max(1, Math.round(sw * scale));
+  const h = Math.max(1, Math.round(sh * scale));
+
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+  const d = ctx.getImageData(0, 0, w, h);
+  const px = d.data;
+  const n = w * h;
+
+  const gray = new Uint8Array(n);
+  const hist = new Array(256).fill(0);
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    gray[i] = (px[p] * 299 + px[p + 1] * 587 + px[p + 2] * 114) / 1000;
+    hist[gray[i]]++;
+  }
+  const t = otsu(hist, n);
+  const ink = new Uint8Array(n);
+  let inkCount = 0;
+  for (let i = 0; i < n; i++) if (gray[i] <= t) { ink[i] = 1; inkCount++; }
+  cv.width = cv.height = 0;
+
+  // Casa sem tinta suficiente (ex.: casa livre) = vazia.
+  if (inkCount < n * 0.02) return null;
+
+  // Componentes de tinta; descarta restos de borda e sujeiras.
+  const label = new Int32Array(n);
+  const stack = new Int32Array(n);
+  const keep = [];
+  let cur = 0;
+  for (let start = 0; start < n; start++) {
+    if (!ink[start] || label[start]) continue;
+    cur++;
+    let sp = 0, count = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+    stack[sp++] = start; label[start] = cur;
+    while (sp) {
+      const i = stack[--sp];
+      const x = i % w, y = (i / w) | 0;
+      count++;
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1,
+                       y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) {
+        if (j >= 0 && ink[j] && !label[j]) { label[j] = cur; stack[sp++] = j; }
+      }
+    }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    const touchesEdge = x0 === 0 || y0 === 0 || x1 === w - 1 || y1 === h - 1;
+    const isLine = bw < w * 0.12 && bh > h * 0.6 || bh < h * 0.12 && bw > w * 0.6;
+    const tallEnough = bh > h * 0.25;
+    if (count > n * 0.002 && tallEnough && !(touchesEdge && (isLine || bh < h * 0.4))) {
+      keep.push({ id: cur, x0, x1, y0, y1 });
+    }
+  }
+  if (!keep.length) return null;
+
+  const ids = new Set(keep.map(k => k.id));
+  const bx0 = Math.min(...keep.map(k => k.x0)), bx1 = Math.max(...keep.map(k => k.x1));
+  const by0 = Math.min(...keep.map(k => k.y0)), by1 = Math.max(...keep.map(k => k.y1));
+  const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
+
+  // Monta a imagem final: dígitos pretos, fundo branco, altura ~60px.
+  const target = 60, pad = 20;
+  const k = target / bh;
+  const ow = Math.round(bw * k) + pad * 2, oh = target + pad * 2;
+  const out = document.createElement('canvas');
+  out.width = ow; out.height = oh;
+  const octx = out.getContext('2d');
+  const od = octx.createImageData(ow, oh);
+  for (let y = 0; y < oh; y++) {
+    for (let x = 0; x < ow; x++) {
+      const sxp = Math.floor((x - pad) / k) + bx0;
+      const syp = Math.floor((y - pad) / k) + by0;
+      let v = 255;
+      if (sxp >= bx0 && sxp <= bx1 && syp >= by0 && syp <= by1) {
+        if (ids.has(label[syp * w + sxp])) v = 0;
+      }
+      const p = (y * ow + x) * 4;
+      od.data[p] = od.data[p + 1] = od.data[p + 2] = v;
+      od.data[p + 3] = 255;
+    }
+  }
+  octx.putImageData(od, 0, 0);
+  return out;
+}
+
+const COLUMN_RANGES = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75]];
+
+function parseCellText(text, col) {
+  const digits = (text || '').replace(/\D/g, '');
+  if (!digits || digits.length > 2) return null;
+  const v = Number(digits);
+  const [lo, hi] = COLUMN_RANGES[col];
+  return v >= lo && v <= hi ? v : null;
+}
+
+// Leitura casa por casa, usando a grade encontrada.
+async function readByGrid(worker, img, grid, onProgress) {
+  const cells = [];
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const box = grid[r][c];
+      cells.push({ r, c, canvas: box ? cropCell(img, box) : null, value: null });
+    }
+  }
+
+  const todo = cells.filter(x => x.canvas);
+  const modes = ['7', '8', '6', '10'];
+  let done = 0;
+  const totalSteps = todo.length;
+
+  for (const mode of modes) {
+    const pending = todo.filter(x => x.value === null);
+    if (!pending.length) break;
+    await worker.setParameters({
+      tessedit_char_whitelist: '0123456789',
+      tessedit_pageseg_mode: mode
+    });
+    for (const cell of pending) {
+      const { data } = await worker.recognize(cell.canvas);
+      cell.value = parseCellText(data.text, cell.c);
+      if (mode === '7') onProgress(++done / totalSteps);
+    }
+  }
+
+  cells.forEach(x => { if (x.canvas) x.canvas.width = x.canvas.height = 0; });
+
+  const center = cells.find(x => x.r === 2 && x.c === 2);
+  const freeCenter = !center.canvas;
+  const numbers = [];
+  const missing = [];
+  for (let c = 0; c < 5; c++) {
+    for (let r = 0; r < 5; r++) {
+      const cell = cells[r * 5 + c];
+      if (cell.value !== null) numbers.push(cell.value);
+      else if (!(r === 2 && c === 2 && freeCenter)) missing.push(`${'BINGO'[c]}${r + 1}`);
+    }
+  }
+  return { numbers: [...new Set(numbers)], freeCenter, missing };
+}
+
+// Plano B: leitura da imagem inteira (quando a grade não é encontrada).
+async function readWholeImage(worker, img, onProgress) {
+  const s = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(img.naturalWidth * s);
+  cv.height = Math.round(img.naturalHeight * s);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+
+  await worker.setParameters({
+    tessedit_char_whitelist: '0123456789',
+    tessedit_pageseg_mode: '11'
+  });
+  onProgress(0.5);
+  const { data } = await worker.recognize(cv);
+  cv.width = cv.height = 0;
+
+  const found = [];
+  (data.words || []).forEach(wd => {
+    const d = (wd.text || '').replace(/\D/g, '');
+    if (d.length >= 1 && d.length <= 2 && wd.confidence >= 50) {
+      const v = Number(d);
+      if (v >= 1 && v <= 75) found.push(v);
+    }
+  });
+  onProgress(1);
+  const numbers = [...new Set(found)];
+  return { numbers, freeCenter: suggestFree(numbers) === true, missing: null };
+}
+
+async function readCardPhoto(file) {
+  if (!file || ocrBusy) return;
+
+  setOcrBusy(true);
+  $('addError').textContent = '';
+  let img = null;
+  let worker = null;
+
+  try {
+    setOcrStatus('Carregando o leitor de números…', '', 0);
+    await loadTesseract();
+
+    setOcrStatus('Localizando a cartela na foto…', '', 0);
+    img = await loadImage(file);
+    const grid = detectGrid(img);
+
+    worker = await Tesseract.createWorker('eng', 1);
+    const progress = p => setOcrStatus('Lendo os números da cartela…', '', p);
+
+    const res = grid
+      ? await readByGrid(worker, img, grid, progress)
+      : await readWholeImage(worker, img, progress);
+
+    if (!res.numbers.length) {
+      setOcrStatus('Nenhum número foi reconhecido. Tente outra foto, mais de frente e com boa luz, ou digite os números.', 'err');
+      return;
+    }
+
+    $('numbers').value = res.numbers.join(', ');
+    $('freeCenter').checked = res.freeCenter;
+
+    let msg = `${res.numbers.length} números reconhecidos. `;
+    msg += res.freeCenter
+      ? 'Sugestão: cartela COM coringa.'
+      : 'Sugestão: cartela SEM coringa.';
+    if (res.missing && res.missing.length) {
+      msg += ` Não consegui ler: ${res.missing.join(', ')} — digite esses no campo abaixo.`;
+    }
+    if (!grid) {
+      msg += ' A grade da cartela não foi localizada; confira tudo com atenção.';
+    }
+    msg += ' A foto foi descartada.';
+    setOcrStatus(msg, res.missing && !res.missing.length ? 'ok' : '');
+    updatePreview();
+  } catch (e) {
+    console.error(e);
+    setOcrStatus(
+      'Não foi possível ler a foto. Verifique a conexão com a internet (necessária para o leitor) ou digite os números.',
+      'err'
+    );
+  } finally {
+    // Descarta a foto e tudo o que foi gerado a partir dela.
+    if (worker) await worker.terminate().catch(() => {});
+    if (img) img.removeAttribute('src');
+    img = null;
+    $('cameraInput').value = '';
+    $('galleryInput').value = '';
+    setOcrBusy(false);
+  }
+}
+
+$('cameraBtn').addEventListener('click', () => $('cameraInput').click());
+$('galleryBtn').addEventListener('click', () => $('galleryInput').click());
+$('cameraInput').addEventListener('change', e => readCardPhoto(e.target.files[0]));
+$('galleryInput').addEventListener('change', e => readCardPhoto(e.target.files[0]));
+
+// Adicionar cartela.
+$('addBtn').addEventListener('click', () => {
+  const nums = parseNumbers($('numbers').value);
+
+  const name = $('cardName').value.trim() ||
+    `Cartela ${cards.length + 1}`;
+
+  const freeCenter = $('freeCenter').checked;
+
+  if (nums.length !== (freeCenter ? 24 : 25)) {
+    $('addError').textContent = freeCenter
+      ? 'Com coringa, informe exatamente 24 números.'
+      : 'Informe exatamente 25 números.';
+    return;
+  }
+
+  if (nums.some(n => n < 1 || n > 75)) {
+    $('addError').textContent =
+      'Use somente números entre 1 e 75.';
+    return;
+  }
+
+  if (!validateCard(nums, freeCenter)) {
+    $('addError').textContent =
+      'Distribuição inválida. Informe 5 números para cada letra B, I, G e O. Na coluna N, informe 5 números sem coringa ou 4 com coringa.';
+    return;
+  }
+
+  cards.push({
+    name,
+    numbers: nums,
+    marked: nums.filter(n => called.includes(n)),
+    cols: 5,
+    freeCenter
+  });
+
+  $('numbers').value = '';
+  $('cardName').value = '';
+  $('freeCenter').checked = false;
+  $('addError').textContent = '';
+  $('ocrStatus').hidden = true;
+  updatePreview();
+
+  save();
+  render();
+  closeAddModal();
+});
+
+// Desfazer último sorteio.
+$('undoBtn').addEventListener('click', () => {
+  const n = called.pop();
+
+  if (n !== undefined) {
+    cards.forEach(c => {
+      c.marked = c.marked.filter(x => x !== n);
+    });
+  }
+
+  save();
+  render();
+});
+
+// Limpar sorteio.
+$('resetBtn').addEventListener('click', () => {
+  if (confirm('Limpar todos os números sorteados e desmarcar as cartelas?')) {
+    called = [];
+    cards.forEach(c => c.marked = []);
+
+    save();
+    render();
+  }
+});
+
+// Recupera os dados salvos anteriormente.
+try {
+  const old = JSON.parse(
+    localStorage.getItem('bingo-state-v1') || '{}'
+  );
+
+  cards = Array.isArray(old.cards) ? old.cards : [];
+  called = Array.isArray(old.called) ? old.called : [];
+  winMode = old.winMode === 'quina' ? 'quina' : 'full';
+
+  cards = cards.map(c => ({
+    ...c,
+    marked: Array.isArray(c.marked) ? c.marked : [],
+    freeCenter: !!c.freeCenter
+  }));
+
+} catch (e) {
+  cards = [];
+  called = [];
+  winMode = 'full';
+}
+
+render();
+</script>
+
+</body>
+</html>
